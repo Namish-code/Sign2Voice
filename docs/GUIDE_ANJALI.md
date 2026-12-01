@@ -100,10 +100,19 @@ python scripts/record_webcam_clips.py --label you --clips 4 --seconds 2.0
 python scripts/record_webcam_clips.py --label NEUTRAL --clips 5 --seconds 2.0
 ```
 
-**Recording checklist per clip (`SPACE` starts each 2.0s clip, `Q` quits):**
+#### Exact 4 Camera Angles & Positions for Every Word (`4` clips)
+Use these **4 exact variations** when pressing `SPACE` for each clip so the model generalizes across real sitting positions:
+
+| Clip # | Angle / Camera Framing | Distance & Speed |
+| :--- | :--- | :--- |
+| **Clip 1** | **Straight Front (`0°`)** — centered facing camera directly | Normal arm's-length distance (~60 cm), natural speed |
+| **Clip 2** | **Close-Up + Slight Shift** — sit slightly left or right off-center | ~15–20 cm closer (chest/shoulders fill more of frame), normal speed |
+| **Clip 3** | **Slight Left Turn (`~10°–15°`)** — chair angled slightly left (both hands still visible) | Normal distance, **slightly slower** + brief ~0.3s hold at end |
+| **Clip 4** | **Slight Right Turn (`~10°–15°`) or Wider Back** — chair angled slightly right | ~15 cm farther back (or slightly faster natural speed) |
+
+**Recording checklist per clip (`SPACE` starts each `2.0 s` clip, `Q` quits):**
 - Start signing right when red **`RECORDING`** appears after `3... 2... 1...`.
-- Keep head, both shoulders, and active hand(s) inside the preview box (good front lighting, no bright window behind your head).
-- **Vary the 4 clips slightly** (Clip 1 centered/normal, Clip 2 slightly closer/farther, Clip 3 slightly slower, Clip 4 slightly faster or ~10–15° turn).
+- Keep head, both shoulders, and active hand(s) inside the preview box (good front lighting, no bright window behind your head, and **never turn `45°–90°` sideways** where a hand gets hidden).
 
 ### Optional Step C — 5-Minute Anti-Bias Cross-Clips
 Pick **8–10 signs from Namish's/Rishab's lists** (e.g., `alright`, `bad`, `good`, `hello`, `happy`, `house`, `howareyou`, `mother`) and record `1–2` clips each so multiple signers appear on difficult signs!

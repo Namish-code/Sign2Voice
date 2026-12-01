@@ -71,12 +71,19 @@ python scripts/record_webcam_clips.py --label goodafternoon --clips 4 --seconds 
 python scripts/record_webcam_clips.py --label goodevening --clips 4 --seconds 2.0
 python scripts/record_webcam_clips.py --label goodmorning --clips 4 --seconds 2.0
 ```
-**Recording tips across your 4 clips per word:**
-- Clip 1: centered, normal distance, normal speed.
-- Clip 2: slightly closer or farther back (~15–20 cm).
-- Clip 3: slightly slower, holding the final handshape briefly.
-- Clip 4: slightly faster or slight chair angle (~10–15° turn).
-- Always keep both shoulders and active hand(s) inside the box, and start moving only when red **`RECORDING`** appears after `3... 2... 1...`.
+#### Exact 4 Camera Angles & Positions for Every Word (`4` clips)
+Use these **4 exact variations** when pressing `SPACE` for each clip so the model generalizes across real sitting positions:
+
+| Clip # | Angle / Camera Framing | Distance & Speed |
+| :--- | :--- | :--- |
+| **Clip 1** | **Straight Front (`0°`)** — centered facing camera directly | Normal arm's-length distance (~60 cm), natural speed |
+| **Clip 2** | **Close-Up + Slight Shift** — sit slightly left or right off-center | ~15–20 cm closer (chest/shoulders fill more of frame), normal speed |
+| **Clip 3** | **Slight Left Turn (`~10°–15°`)** — chair angled slightly left (both hands still visible) | Normal distance, **slightly slower** + brief ~0.3s hold at end |
+| **Clip 4** | **Slight Right Turn (`~10°–15°`) or Wider Back** — chair angled slightly right | ~15 cm farther back (or slightly faster natural speed) |
+
+**Two strict rules (`SPACE` starts each `2.0 s` clip, `Q` quits early):**
+- Start moving only when red **`RECORDING`** appears after `3... 2... 1...`.
+- Always keep your **head, both shoulders, and active hand(s)** inside the box — **never turn sideways (`45°–90°`)** where your hand hides behind your body.
 
 ---
 

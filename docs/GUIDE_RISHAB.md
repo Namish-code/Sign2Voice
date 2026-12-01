@@ -100,14 +100,19 @@ python scripts/record_webcam_clips.py --label old --clips 4 --seconds 2.0
 python scripts/record_webcam_clips.py --label NEUTRAL --clips 5 --seconds 2.0
 ```
 
-**How to record cleanly (`SPACE` to start each clip, `Q` to quit early):**
+#### Exact 4 Camera Angles & Positions for Every Word (`4` clips)
+Use these **4 exact variations** when pressing `SPACE` for each clip so the model handles different seats and camera angles:
+
+| Clip # | Angle / Camera Framing | Distance & Speed |
+| :--- | :--- | :--- |
+| **Clip 1** | **Straight Front (`0°`)** — centered facing camera directly | Normal arm's-length distance (~60 cm), natural speed |
+| **Clip 2** | **Close-Up + Slight Shift** — sit slightly left or right off-center | ~15–20 cm closer (chest/shoulders fill more of frame), normal speed |
+| **Clip 3** | **Slight Left Turn (`~10°–15°`)** — chair angled slightly left (both hands still visible) | Normal distance, **slightly slower** + brief ~0.3s hold at end |
+| **Clip 4** | **Slight Right Turn (`~10°–15°`) or Wider Back** — chair angled slightly right | ~15 cm farther back (or slightly faster natural speed) |
+
+**How to record cleanly (`SPACE` starts each `2.0 s` clip, `Q` quits early):**
 - Wait until **`3... 2... 1...`** finishes and red **`RECORDING`** shows, then sign once cleanly and hold the ending briefly.
-- Keep your **head, both shoulders, and active hand(s)** inside the box (avoid bright windows directly behind your head).
-- **Vary the 4 clips slightly:**
-  1. Clip 1: centered, normal distance & speed.
-  2. Clip 2: slightly closer or farther back (~15–20 cm).
-  3. Clip 3: slightly slower.
-  4. Clip 4: slightly faster or ~10–15° natural body angle.
+- Keep your **head, both shoulders, and active hand(s)** inside the preview box (avoid bright windows directly behind your head, and **never turn `45°–90°` sideways** where a hand gets hidden).
 
 ### Optional Step C — 5-Minute Anti-Bias Bonus
 If time permits before pushing, pick **8–10 words from Namish's or Anjali's lists** (e.g., `alright`, `doctor`, `family`, `friend`, `thankyou`, `school`, `sad`, `you`) and record `1–2` clips each so multiple signers appear across hard signs!
