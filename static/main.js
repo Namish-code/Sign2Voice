@@ -30,6 +30,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const copyBtn = document.getElementById("copy-btn");
   const clearBtn = document.getElementById("clear-btn");
 
+  const guideSearchEl = document.getElementById("guide-search");
+  const guideMatchCountEl = document.getElementById("guide-match-count");
   const guideSelectEl = document.getElementById("guide-select");
   const guideCanvas = document.getElementById("guide-canvas");
   const gCtx = guideCanvas.getContext("2d");
@@ -710,15 +712,65 @@ document.addEventListener("DOMContentLoaded", async () => {
       const refResp = await fetch("/references");
       if (!refResp.ok) return;
       signRefs = await refResp.json();
-      const words = Object.keys(signRefs).sort();
-      if (words.length === 0) {
+      const allWords = Object.keys(signRefs).sort();
+      if (allWords.length === 0) {
         guideSelectEl.innerHTML = `<option value="">Not generated yet</option>`;
+        guideMatchCountEl.textContent = "0 words";
         guideHintEl.textContent = "Finish the Colab run and extract models/ to unlock Sign Guide animations.";
         return;
       }
-      guideSelectEl.innerHTML = words.map((w) => `<option value="${w}">${w}</option>`).join("");
-      guideSelectEl.addEventListener("change", () => playGuideWord(guideSelectEl.value));
-      playGuideWord(words[0]);
+
+      function applyGuideFilter(queryRaw, autoPlayTop = false) {
+        const q = (queryRaw || "").trim().toLowerCase();
+        const matches = q
+          ? allWords
+              .filter((w) => w.toLowerCase().includes(q))
+              .sort((a, b) => {
+                const aPref = a.toLowerCase().startsWith(q) ? 0 : 1;
+                const bPref = b.toLowerCase().startsWith(q) ? 0 : 1;
+                return aPref - bPref || a.localeCompare(b);
+              })
+          : allWords;
+
+        guideMatchCountEl.textContent = q
+          ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}`
+          : `${allWords.length} words`;
+
+        if (matches.length === 0) {
+          guideSelectEl.innerHTML = `<option value="">No matching word</option>`;
+          guideSummaryEl.textContent = `No sign found for "${queryRaw.trim()}"`;
+          guideHintEl.textContent = `Check spelling or clear the search box to browse all ${allWords.length} available signs.`;
+          gCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+          guideFramesActive = [];
+          guideScrubberEl.max = 0;
+          guideScrubberEl.value = 0;
+          guideFrameLabelEl.textContent = "0 / 0";
+          guideVideoLinkEl.classList.add("hidden");
+          guideIslrtcLinkEl.classList.add("hidden");
+          return;
+        }
+
+        const prevWord = guideSelectEl.value;
+        guideSelectEl.innerHTML = matches.map((w) => `<option value="${w}">${w}</option>`).join("");
+        const chosen = !autoPlayTop && prevWord && matches.includes(prevWord) ? prevWord : matches[0];
+        guideSelectEl.value = chosen;
+        if (autoPlayTop || chosen !== prevWord) {
+          playGuideWord(chosen);
+        }
+      }
+
+      guideSelectEl.addEventListener("change", () => {
+        if (guideSelectEl.value) playGuideWord(guideSelectEl.value);
+      });
+      guideSearchEl.addEventListener("input", () => applyGuideFilter(guideSearchEl.value, true));
+      guideSearchEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && guideSelectEl.value) {
+          e.preventDefault();
+          playGuideWord(guideSelectEl.value);
+        }
+      });
+
+      applyGuideFilter("", true);
     } catch (_) {
       guideSelectEl.innerHTML = `<option value="">Unavailable</option>`;
     }

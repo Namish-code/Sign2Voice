@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign2Voice — Real-Time Sign Language Translator</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=13">
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -96,7 +96,18 @@
         <div class="card">
           <div class="guide-header">
             <h2>Sign Guide (How To Sign)</h2>
-            <select id="guide-select" class="guide-select">
+            <span id="guide-match-count" class="reason-pill">0 words</span>
+          </div>
+          <div class="guide-search-row">
+            <input
+              id="guide-search"
+              class="guide-search"
+              type="search"
+              placeholder="Search word (e.g. hello, doctor)..."
+              autocomplete="off"
+              aria-label="Search sign word"
+            >
+            <select id="guide-select" class="guide-select" aria-label="Select sign word">
               <option value="">Loading...</option>
             </select>
           </div>
@@ -133,6 +144,6 @@
     </main>
   </div>
 
-  <script src="{{ url_for('static', filename='main.js') }}?v=12"></script>
+  <script src="{{ url_for('static', filename='main.js') }}?v=13"></script>
 </body>
 </html>
