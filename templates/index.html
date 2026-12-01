@@ -3,59 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Language Recognition</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <!-- Socket.IO Client -->
-  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <title>Sign2Voice — Real-Time Sign Language Translator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Real-Time Sign Language Translator</h1>
+      <div class="header-row">
+        <div>
+          <h1 class="brand-title">Sign2Voice</h1>
+          <p class="brand-subtitle">Real-Time Indian Sign Language to Text &amp; Speech</p>
+        </div>
+        <div class="header-actions">
+          <button id="pause-cam-btn" class="btn btn-outline" type="button">Pause Camera</button>
+          <button id="mute-btn" class="btn btn-outline" type="button">Voice: On</button>
+          <span id="model-mode-badge" class="mode-badge">Loading...</span>
+        </div>
+      </div>
       <div id="light-warning" class="warning-banner hidden">
-        ⚠️ Low ambient lighting detected. Please increase room brightness.
+        Low ambient lighting detected — server CLAHE enhancement active.
       </div>
     </header>
 
     <main class="dashboard">
-      <!-- Video Section -->
       <section class="video-panel">
-        <div class="video-wrapper">
+        <div id="video-wrapper" class="video-wrapper">
           <video id="webcam" autoplay playsinline muted></video>
-          <!-- Hidden canvas for downscaling and lux calculation -->
+          <canvas id="skeleton-canvas"></canvas>
+          <div id="commit-toast" class="commit-toast hidden"></div>
+          <div id="camera-overlay" class="camera-overlay hidden"></div>
           <canvas id="capture-canvas" width="480" height="360" style="display: none;"></canvas>
         </div>
-        
+
         <div class="status-bar">
           <span>Status: <strong id="connection-status">Connecting...</strong></span>
+          <span>Latency: <strong id="latency-counter">-- ms</strong></span>
           <span>FPS: <strong id="fps-counter">0</strong></span>
+        </div>
+
+        <div class="legend-bar">
+          <span class="legend-item"><i class="dot dot-pose"></i>Upper Body</span>
+          <span class="legend-item"><i class="dot dot-lh"></i>Left Hand</span>
+          <span class="legend-item"><i class="dot dot-rh"></i>Right Hand</span>
         </div>
       </section>
 
-      <!-- Output Section -->
       <section class="output-panel">
-        <div class="card">
-          <h2>Live Prediction</h2>
+        <div id="prediction-card" class="card">
+          <div class="card-header-inline">
+            <h2>Live Prediction</h2>
+            <span id="live-reason" class="reason-pill">waiting</span>
+          </div>
           <div class="prediction-box">
             <span id="predicted-word">Waiting for gesture...</span>
           </div>
+
           <div class="confidence-container">
-            <label>Confidence: <span id="confidence-value">0%</span></label>
+            <div class="label-row">
+              <span>Confidence</span>
+              <strong id="confidence-value">0%</strong>
+            </div>
             <div class="progress-bar">
               <div id="confidence-fill" style="width: 0%;"></div>
             </div>
           </div>
+
+          <div class="confidence-container">
+            <div class="label-row">
+              <span>Hold Progress</span>
+              <strong id="hold-value">0%</strong>
+            </div>
+            <div class="progress-bar">
+              <div id="hold-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="top3-candidates" class="top3-row"></div>
         </div>
 
         <div class="card">
           <h2>Sentence Buffer</h2>
-          <div id="sentence-buffer" class="sentence-box"></div>
-          <button id="clear-btn" class="btn">Clear Sentence</button>
+          <div id="sentence-buffer" class="sentence-box" data-placeholder="Confirmed words will appear here..."></div>
+          <div class="btn-row">
+            <button id="speak-sentence-btn" class="btn btn-primary" type="button">Speak Sentence</button>
+            <button id="undo-btn" class="btn" type="button">Undo Last</button>
+            <button id="copy-btn" class="btn" type="button">Copy</button>
+            <button id="clear-btn" class="btn btn-danger" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="guide-header">
+            <h2>Sign Guide (How To Sign)</h2>
+            <select id="guide-select" class="guide-select">
+              <option value="">Loading...</option>
+            </select>
+          </div>
+          <div class="guide-body">
+            <div class="guide-canvas-wrap">
+              <canvas id="guide-canvas" width="460" height="260"></canvas>
+              <div class="guide-scrubber-row">
+                <input id="guide-scrubber" type="range" min="0" max="0" value="0" aria-label="Sign animation frame">
+                <span id="guide-frame-label" class="guide-frame-label">0 / 0</span>
+              </div>
+            </div>
+            <div class="guide-meta">
+              <p id="guide-summary" class="guide-summary"></p>
+              <p id="guide-hint" class="guide-hint">Select a word to see body position + 3x zoomed hand shapes.</p>
+              <div class="btn-row">
+                <button id="guide-prev-btn" class="btn btn-sm" type="button">Prev</button>
+                <button id="guide-play-btn" class="btn btn-sm btn-primary" type="button">Pause</button>
+                <button id="guide-step-btn" class="btn btn-sm" type="button">Next</button>
+                <button id="guide-speed-btn" class="btn btn-sm" type="button">Speed: 0.5x</button>
+                <button id="guide-trim-btn" class="btn btn-sm" type="button">View: Active Stroke</button>
+              </div>
+              <div class="guide-links-row">
+                <a id="guide-video-link" class="guide-link hidden" target="_blank" rel="noopener noreferrer">
+                  Watch human ISL video (YouTube) &rarr;
+                </a>
+                <a id="guide-islrtc-link" class="guide-link hidden" target="_blank" rel="noopener noreferrer">
+                  ISLRTC ISL Dictionary &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="{{ url_for('static', filename='main.js') }}"></script>
+  <script src="{{ url_for('static', filename='main.js') }}?v=12"></script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Jupyter / Colab checkpoints
+.ipynb_checkpoints/
+
+# Training checkpoints & temporary logs (final models/ and reports/ are tracked)
+models/_ckpt_*.keras
+*.log
+
+# Environment secrets & OS clutter
+.env
+.env.*
+.DS_Store
+Thumbs.db
