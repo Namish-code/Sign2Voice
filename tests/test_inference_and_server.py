@@ -13,10 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import keras
 
+from src.sign2voice.dataset import ClipSample
 from src.sign2voice.features import TOTAL_FEATURE_DIM
 from src.sign2voice.inference_engine import SequenceBuffer
 from src.sign2voice.landmark_extractor import FrameLandmarks
 from src.sign2voice.models import build_bigru_baseline, build_conv_bigru_attention, build_convformer
+from src.sign2voice.train import _export_sign_references
 
 
 def _dummy_lm(has_hands=True):
@@ -94,6 +96,25 @@ class TestInferenceAndModels(unittest.TestCase):
             neutral_buf.push(_make_lm_at(0.4, has_hand=True), timestamp=200.0 + i * 0.04)
         raw_neutral, _ = neutral_buf.as_v2_raw()
         self.assertEqual(len(raw_neutral), 25)
+
+    def test_export_sign_references_picks_cleanest_clip(self):
+        seq_blurry = np.full((24, 49, 3), 0.5, dtype=np.float32)
+        pres_blurry = np.ones((24, 3), dtype=np.float32)
+        # Drop hands in frames 6..14 (9 consecutive missing frames)
+        pres_blurry[6:15, 1:] = 0.0
+
+        seq_clean = np.full((24, 49, 3), 0.3, dtype=np.float32)
+        pres_clean = np.ones((24, 3), dtype=np.float32)
+
+        samples = [
+            ClipSample("hello/01_blurry", "hello", seq_blurry, pres_blurry, "parquet", "g1"),
+            ClipSample("hello/02_clean", "hello", seq_clean, pres_clean, "parquet", "g2"),
+        ]
+        refs = _export_sign_references(samples, ref_frames=24)
+        self.assertIn("hello", refs)
+        # Every frame in exported reference must keep clean hands (0.3) instead of blurry gaps
+        self.assertTrue(all(len(f["right_hand"]) == 21 for f in refs["hello"]))
+        self.assertAlmostEqual(refs["hello"][10]["right_hand"][0][0], 0.3, places=3)
 
     def test_conv_bigru_attention_build_and_reload(self):
         model = build_conv_bigru_attention(seq_len=40, num_features=TOTAL_FEATURE_DIM, num_classes=6)

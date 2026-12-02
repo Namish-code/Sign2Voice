@@ -3,107 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign2Voice — Real-Time Sign Language Translator</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=13">
+  <title>Sign2Voice — ISL Vision Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=17">
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
+  <div class="hud-bg" aria-hidden="true"></div>
   <div class="container">
-    <header>
-      <div class="header-row">
+    <header class="hud-header">
+      <div class="brand-cluster">
+        <div class="brand-pulse" aria-hidden="true"></div>
         <div>
-          <h1 class="brand-title">Sign2Voice</h1>
-          <p class="brand-subtitle">Real-Time Indian Sign Language to Text &amp; Speech</p>
-        </div>
-        <div class="header-actions">
-          <button id="pause-cam-btn" class="btn btn-outline" type="button">Pause Camera</button>
-          <button id="mute-btn" class="btn btn-outline" type="button">Voice: On</button>
-          <span id="model-mode-badge" class="mode-badge">Loading...</span>
+          <h1 class="brand-title">Sign2Voice <span class="brand-tag">ISL STUDIO</span></h1>
+          <p class="brand-subtitle">Real-Time Indian Sign Language Vision &amp; Speech Engine</p>
         </div>
       </div>
-      <div id="light-warning" class="warning-banner hidden">
-        Low ambient lighting detected — server CLAHE enhancement active.
+
+      <div class="hud-telemetry">
+        <span class="telemetry-pill"><i class="t-dot" id="conn-dot"></i><strong id="connection-status">Connecting...</strong></span>
+        <span class="telemetry-pill">LATENCY <strong id="latency-counter">-- ms</strong></span>
+        <span class="telemetry-pill">RATE <strong id="fps-counter">0</strong> FPS</span>
+        <span id="model-mode-badge" class="mode-badge">Loading...</span>
+        <button id="toggle-guide-btn" class="btn btn-outline btn-sm" type="button">Hide Guide</button>
+        <button id="pause-cam-btn" class="btn btn-outline btn-sm" type="button">Pause Cam</button>
+        <button id="mute-btn" class="btn btn-outline btn-sm" type="button">Voice: On</button>
       </div>
     </header>
 
-    <main class="dashboard">
-      <section class="video-panel">
+    <div id="light-warning" class="warning-banner hidden">
+      Low ambient lighting detected — adaptive CLAHE vision boost active.
+    </div>
+
+    <main id="dashboard" class="dashboard">
+      <!-- LEFT: Large True 4:3 Camera + Spoken Sentence Bar -->
+      <section id="left-studio" class="left-studio">
         <div id="video-wrapper" class="video-wrapper">
+          <span class="hud-corner tl" aria-hidden="true"></span>
+          <span class="hud-corner tr" aria-hidden="true"></span>
+          <span class="hud-corner bl" aria-hidden="true"></span>
+          <span class="hud-corner br" aria-hidden="true"></span>
           <video id="webcam" autoplay playsinline muted></video>
           <canvas id="skeleton-canvas"></canvas>
           <div id="commit-toast" class="commit-toast hidden"></div>
           <div id="camera-overlay" class="camera-overlay hidden"></div>
+          <div class="cam-legend">
+            <span class="legend-item"><i class="dot dot-pose"></i>Body</span>
+            <span class="legend-item"><i class="dot dot-lh"></i>Left</span>
+            <span class="legend-item"><i class="dot dot-rh"></i>Right</span>
+          </div>
           <canvas id="capture-canvas" width="480" height="360" style="display: none;"></canvas>
         </div>
 
-        <div class="status-bar">
-          <span>Status: <strong id="connection-status">Connecting...</strong></span>
-          <span>Latency: <strong id="latency-counter">-- ms</strong></span>
-          <span>FPS: <strong id="fps-counter">0</strong></span>
-        </div>
-
-        <div class="legend-bar">
-          <span class="legend-item"><i class="dot dot-pose"></i>Upper Body</span>
-          <span class="legend-item"><i class="dot dot-lh"></i>Left Hand</span>
-          <span class="legend-item"><i class="dot dot-rh"></i>Right Hand</span>
+        <div id="sentence-dock" class="card hud-card sentence-dock">
+          <div class="sentence-header">
+            <h2>Spoken Sentence</h2>
+            <div class="btn-row">
+              <button id="speak-sentence-btn" class="btn btn-primary btn-sm" type="button">Speak</button>
+              <button id="undo-btn" class="btn btn-sm" type="button">Undo</button>
+              <button id="copy-btn" class="btn btn-sm" type="button">Copy</button>
+              <button id="clear-btn" class="btn btn-danger btn-sm" type="button">Clear</button>
+            </div>
+          </div>
+          <div id="sentence-buffer" class="sentence-box" data-placeholder="Hold a sign briefly to lock words here..."></div>
         </div>
       </section>
 
-      <section class="output-panel">
-        <div id="prediction-card" class="card">
-          <div class="card-header-inline">
-            <h2>Live Prediction</h2>
-            <span id="live-reason" class="reason-pill">waiting</span>
-          </div>
-          <div class="prediction-box">
-            <span id="predicted-word">Waiting for gesture...</span>
-          </div>
-
-          <div class="confidence-container">
-            <div class="label-row">
-              <span>Confidence</span>
-              <strong id="confidence-value">0%</strong>
+      <!-- RIGHT: Live Recognition HUD + 60 FPS Sign Guide Trainer -->
+      <section id="right-studio" class="right-studio">
+        <div id="prediction-card" class="card hud-card prediction-hud">
+          <div class="pred-main">
+            <div class="pred-text-col">
+              <div class="card-header-inline">
+                <h2>Live Recognition</h2>
+                <span id="live-reason" class="reason-pill">Show hands in frame</span>
+              </div>
+              <div class="prediction-box">
+                <span id="predicted-word">Waiting...</span>
+              </div>
+              <div class="hud-bars">
+                <div class="bar-item">
+                  <div class="label-row"><span>Confidence</span><strong id="confidence-value">0%</strong></div>
+                  <div class="progress-bar"><div id="confidence-fill" style="width: 0%;"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="label-row"><span>Hold Lock</span><strong id="hold-value">0%</strong></div>
+                  <div class="progress-bar"><div id="hold-fill" style="width: 0%;"></div></div>
+                </div>
+              </div>
+              <div id="top3-candidates" class="top3-row"></div>
             </div>
-            <div class="progress-bar">
-              <div id="confidence-fill" style="width: 0%;"></div>
-            </div>
-          </div>
 
-          <div class="confidence-container">
-            <div class="label-row">
-              <span>Hold Progress</span>
-              <strong id="hold-value">0%</strong>
+            <div class="hold-ring-wrap" title="Word lock progress">
+              <svg class="hold-ring" viewBox="0 0 84 84">
+                <circle class="ring-track" cx="42" cy="42" r="35"></circle>
+                <circle id="hold-ring-circle" class="ring-fill" cx="42" cy="42" r="35"></circle>
+              </svg>
+              <div class="ring-center">
+                <span id="ring-pct">0%</span>
+                <small>LOCK</small>
+              </div>
             </div>
-            <div class="progress-bar">
-              <div id="hold-fill" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <div id="top3-candidates" class="top3-row"></div>
-        </div>
-
-        <div class="card">
-          <h2>Sentence Buffer</h2>
-          <div id="sentence-buffer" class="sentence-box" data-placeholder="Confirmed words will appear here..."></div>
-          <div class="btn-row">
-            <button id="speak-sentence-btn" class="btn btn-primary" type="button">Speak Sentence</button>
-            <button id="undo-btn" class="btn" type="button">Undo Last</button>
-            <button id="copy-btn" class="btn" type="button">Copy</button>
-            <button id="clear-btn" class="btn btn-danger" type="button">Clear</button>
           </div>
         </div>
 
-        <div class="card">
+        <div id="sign-guide-card" class="card hud-card guide-studio-card">
           <div class="guide-header">
-            <h2>Sign Guide (How To Sign)</h2>
+            <div class="guide-title-wrap">
+              <h2>Sign Guide Trainer</h2>
+              <span class="fps-chip">60 FPS SMOOTH</span>
+            </div>
             <span id="guide-match-count" class="reason-pill">0 words</span>
           </div>
+
           <div class="guide-search-row">
             <input
               id="guide-search"
               class="guide-search"
               type="search"
-              placeholder="Search word (e.g. hello, doctor)..."
+              placeholder="Search any word (e.g. hello, doctor, happy)..."
               autocomplete="off"
               aria-label="Search sign word"
             >
@@ -111,32 +128,32 @@
               <option value="">Loading...</option>
             </select>
           </div>
-          <div class="guide-body">
-            <div class="guide-canvas-wrap">
-              <canvas id="guide-canvas" width="460" height="260"></canvas>
-              <div class="guide-scrubber-row">
-                <input id="guide-scrubber" type="range" min="0" max="0" value="0" aria-label="Sign animation frame">
-                <span id="guide-frame-label" class="guide-frame-label">0 / 0</span>
-              </div>
+
+          <div class="guide-canvas-wrap">
+            <canvas id="guide-canvas" width="540" height="300"></canvas>
+            <div class="guide-scrubber-row">
+              <input id="guide-scrubber" type="range" min="0" max="100" value="0" aria-label="Sign animation timeline">
+              <span id="guide-frame-label" class="guide-frame-label">1 / 1</span>
             </div>
-            <div class="guide-meta">
-              <p id="guide-summary" class="guide-summary"></p>
-              <p id="guide-hint" class="guide-hint">Select a word to see body position + 3x zoomed hand shapes.</p>
-              <div class="btn-row">
-                <button id="guide-prev-btn" class="btn btn-sm" type="button">Prev</button>
-                <button id="guide-play-btn" class="btn btn-sm btn-primary" type="button">Pause</button>
-                <button id="guide-step-btn" class="btn btn-sm" type="button">Next</button>
-                <button id="guide-speed-btn" class="btn btn-sm" type="button">Speed: 0.5x</button>
-                <button id="guide-trim-btn" class="btn btn-sm" type="button">View: Active Stroke</button>
-              </div>
-              <div class="guide-links-row">
-                <a id="guide-video-link" class="guide-link hidden" target="_blank" rel="noopener noreferrer">
-                  Watch human ISL video (YouTube) &rarr;
-                </a>
-                <a id="guide-islrtc-link" class="guide-link hidden" target="_blank" rel="noopener noreferrer">
-                  ISLRTC ISL Dictionary &rarr;
-                </a>
-              </div>
+          </div>
+
+          <div class="guide-meta">
+            <p id="guide-summary" class="guide-summary"></p>
+            <p id="guide-hint" class="guide-hint">Select or search any word above to mirror the smooth motion beside your webcam.</p>
+            <div class="btn-row">
+              <button id="guide-prev-btn" class="btn btn-sm" type="button">Prev</button>
+              <button id="guide-play-btn" class="btn btn-sm btn-primary" type="button">Pause</button>
+              <button id="guide-step-btn" class="btn btn-sm" type="button">Next</button>
+              <button id="guide-speed-btn" class="btn btn-sm" type="button">Speed: 0.5x</button>
+              <button id="guide-trim-btn" class="btn btn-sm" type="button">View: Active Stroke</button>
+            </div>
+            <div class="guide-links-row">
+              <a id="guide-video-link" class="guide-pill-link hidden" target="_blank" rel="noopener noreferrer">
+                YouTube Human Video &rarr;
+              </a>
+              <a id="guide-islrtc-link" class="guide-pill-link hidden" target="_blank" rel="noopener noreferrer">
+                ISLRTC Dictionary &rarr;
+              </a>
             </div>
           </div>
         </div>
@@ -144,6 +161,6 @@
     </main>
   </div>
 
-  <script src="{{ url_for('static', filename='main.js') }}?v=13"></script>
+  <script src="{{ url_for('static', filename='main.js') }}?v=17"></script>
 </body>
 </html>

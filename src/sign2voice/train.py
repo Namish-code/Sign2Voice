@@ -48,22 +48,53 @@ from src.sign2voice.models import (
 )
 
 
+def _reference_clip_score(sample: ClipSample) -> float:
+    """Score clip visual clarity for Sign Guide UI playback (higher = fewer dropped hand frames)."""
+    pres = sample.presence
+    n = max(1, len(pres))
+    pose_ratio = float(np.mean(pres[:, 0] > 0.5))
+    hand_present = (pres[:, 1] > 0.5) | (pres[:, 2] > 0.5)
+    hand_ratio = float(np.mean(hand_present))
+
+    # Measure longest consecutive hand dropout between first and last visible hand
+    idx = np.flatnonzero(hand_present)
+    max_gap = 0
+    if len(idx) >= 2:
+        cur_gap = 0
+        for flag in hand_present[int(idx[0]):int(idx[-1]) + 1]:
+            if flag:
+                cur_gap = 0
+            else:
+                cur_gap += 1
+                if cur_gap > max_gap:
+                    max_gap = cur_gap
+    else:
+        max_gap = n
+
+    gap_penalty = max_gap / n
+    len_bonus = 0.15 if 20 <= n <= 100 else 0.0
+    source_bonus = 0.25 if sample.source == "parquet" else 0.0
+    return (2.0 * hand_ratio) + (0.5 * pose_ratio) - (2.5 * gap_penalty) + len_bonus + source_bonus
+
+
 def _export_sign_references(
     samples: list[ClipSample],
     neutral_label: str = "NEUTRAL",
     ref_frames: int = 24,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Save one compact 2D skeleton clip per sign from Kaggle Parquet data for UI playback."""
+    """Save the cleanest compact 2D skeleton clip per sign for UI Sign Guide playback."""
     refs: dict[str, list[dict[str, Any]]] = {}
-    by_label: dict[str, ClipSample] = {}
+    best_by_label: dict[str, tuple[float, ClipSample]] = {}
     for s in samples:
-        if s.label == neutral_label or s.source != "parquet":
+        if s.label == neutral_label or s.source not in ("parquet", "webcam"):
             continue
-        if s.label not in by_label:
-            by_label[s.label] = s
+        score = _reference_clip_score(s)
+        prev = best_by_label.get(s.label)
+        if prev is None or score > prev[0]:
+            best_by_label[s.label] = (score, s)
 
-    for lbl in sorted(by_label):
-        s = by_label[lbl]
+    for lbl in sorted(best_by_label):
+        _, s = best_by_label[lbl]
         seq, pres = resample_sequence(s.raw_seq, s.presence, target_len=ref_frames)
         frames_out: list[dict[str, Any]] = []
         for t in range(ref_frames):
