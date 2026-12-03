@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import cv2
 import numpy as np
 
 
+@lru_cache(maxsize=8)
+def _get_clahe(clip_limit: float, tile_grid_size: tuple[int, int]) -> cv2.CLAHE:
+    return cv2.createCLAHE(clipLimit=float(clip_limit), tileGridSize=tuple(tile_grid_size))
+
+
 def estimate_brightness(frame_bgr: np.ndarray) -> float:
-    """Return mean 0-255 grayscale brightness of a BGR frame."""
-    gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+    """Return mean 0-255 grayscale brightness of a BGR frame via 4x4 strided sampling."""
+    sampled = frame_bgr[::4, ::4]
+    if sampled.size == 0:
+        sampled = frame_bgr
+    gray = cv2.cvtColor(sampled, cv2.COLOR_BGR2GRAY)
     return float(gray.mean())
 
 
@@ -18,7 +28,7 @@ def apply_clahe(
     tile_grid_size: tuple[int, int] = (8, 8),
 ) -> np.ndarray:
     """Apply CLAHE to the luminance (L) channel in LAB color space."""
-    clahe = cv2.createCLAHE(clipLimit=float(clip_limit), tileGridSize=tuple(tile_grid_size))
+    clahe = _get_clahe(float(clip_limit), tuple(tile_grid_size))
     lab = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2LAB)
     l_channel, a_channel, b_channel = cv2.split(lab)
     l_enhanced = clahe.apply(l_channel)

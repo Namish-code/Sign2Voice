@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign2Voice — ISL Vision Studio</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=17">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20">
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -144,7 +144,11 @@
               <button id="guide-prev-btn" class="btn btn-sm" type="button">Prev</button>
               <button id="guide-play-btn" class="btn btn-sm btn-primary" type="button">Pause</button>
               <button id="guide-step-btn" class="btn btn-sm" type="button">Next</button>
-              <button id="guide-speed-btn" class="btn btn-sm" type="button">Speed: 0.5x</button>
+              <div id="guide-speed-group" class="guide-speed-group" role="group" aria-label="Playback speed">
+                <button class="btn btn-sm guide-speed-pill" type="button" data-speed="0.25" aria-pressed="false">0.25x</button>
+                <button class="btn btn-sm guide-speed-pill active" type="button" data-speed="0.5" aria-pressed="true">0.5x</button>
+                <button class="btn btn-sm guide-speed-pill" type="button" data-speed="1" aria-pressed="false">1x</button>
+              </div>
               <button id="guide-trim-btn" class="btn btn-sm" type="button">View: Active Stroke</button>
             </div>
             <div class="guide-links-row">
@@ -161,6 +165,6 @@
     </main>
   </div>
 
-  <script src="{{ url_for('static', filename='main.js') }}?v=17"></script>
+  <script src="{{ url_for('static', filename='main.js') }}?v=21"></script>
 </body>
 </html>

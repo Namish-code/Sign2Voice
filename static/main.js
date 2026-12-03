@@ -51,7 +51,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const guidePrevBtn = document.getElementById("guide-prev-btn");
   const guidePlayBtn = document.getElementById("guide-play-btn");
   const guideStepBtn = document.getElementById("guide-step-btn");
-  const guideSpeedBtn = document.getElementById("guide-speed-btn");
+  const guideSpeedGroup = document.getElementById("guide-speed-group");
+  const guideSpeedButtons = Array.from(document.querySelectorAll(".guide-speed-pill"));
   const guideTrimBtn = document.getElementById("guide-trim-btn");
   const guideVideoLinkEl = document.getElementById("guide-video-link");
   const guideIslrtcLinkEl = document.getElementById("guide-islrtc-link");
@@ -196,6 +197,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   socket.on("gesture_preview", (data) => {
+    if (cameraPaused) return;
     const { text, confidence, hold_progress, top3, latency_ms, reason } = data;
     const displayLabel = text || "NEUTRAL";
     predictedWordEl.textContent = displayLabel;
@@ -381,7 +383,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   socket.on("landmarks", (data) => {
-    if (!video.videoWidth || !video.videoHeight) return;
+    if (cameraPaused || !video.videoWidth || !video.videoHeight) return;
     if (skeletonCanvas.width !== video.videoWidth || skeletonCanvas.height !== video.videoHeight) {
       skeletonCanvas.width = video.videoWidth;
       skeletonCanvas.height = video.videoHeight;
@@ -397,15 +399,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   let guideFramesActive = [];
   let guideFloatIdx = 0;
   let guidePlaying = true;
-  let guideCycleStartMs = performance.now();
-  const GUIDE_SPEEDS = [
-    { label: "Speed: 0.5x", factor: 0.5, baseMotionMs: 1300 },
-    { label: "Speed: 0.25x", factor: 0.25, baseMotionMs: 1300 },
-    { label: "Speed: 1x", factor: 1.0, baseMotionMs: 1300 },
-  ];
-  const START_HOLD_MS = 500;
-  const END_HOLD_MS = 700;
-  let guideSpeedIdx = 0;
+  const START_HOLD_MS = 450;
+  const END_HOLD_MS = 650;
+  let guideSpeedFactor = 0.5;
   let guideShowActiveOnly = true;
   let guideMapper = null;
   let currentGuideWord = "";
@@ -803,22 +799,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  function startGuideLoop() {
+  function computeMotionMs(frameCount, speedFactor) {
+    const baseMs = Math.max(2000, (frameCount || 0) * 120);
+    return baseMs / Math.max(0.1, speedFactor || 0.5);
+  }
+
+  function startGuideLoop(preserveProgress = false) {
     stopGuideLoop();
     if (!guideFramesActive || guideFramesActive.length === 0) return;
 
-    const speedCfg = GUIDE_SPEEDS[guideSpeedIdx];
-    const motionMs = speedCfg.baseMotionMs / speedCfg.factor;
+    const motionMs = computeMotionMs(guideFramesActive.length, guideSpeedFactor);
     const totalCycleMs = START_HOLD_MS + motionMs + END_HOLD_MS;
-    guideCycleStartMs = performance.now();
+    const maxIdx = Math.max(0, guideFramesActive.length - 1);
+    const startRatio = preserveProgress && maxIdx > 0 ? Math.min(1, Math.max(0, guideFloatIdx / maxIdx)) : 0;
+    const initialOffsetMs = preserveProgress ? START_HOLD_MS + startRatio * motionMs : 0;
+    let cycleStartMs = null;
 
     function tick(now) {
       if (!guidePlaying) {
         guideRafId = null;
         return;
       }
-      const elapsed = (now - guideCycleStartMs) % totalCycleMs;
-      const maxIdx = Math.max(0, guideFramesActive.length - 1);
+      if (cycleStartMs === null) {
+        cycleStartMs = now - initialOffsetMs;
+      }
+      const elapsed = Math.max(0, now - cycleStartMs) % totalCycleMs;
       let phaseTag = "";
 
       if (elapsed < START_HOLD_MS) {
@@ -880,7 +885,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     guidePlaying = !guidePlaying;
     guidePlayBtn.textContent = guidePlaying ? "Pause" : "Play";
     if (guidePlaying) {
-      startGuideLoop();
+      startGuideLoop(true);
     } else {
       stopGuideLoop();
     }
@@ -906,13 +911,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     drawGuideScene(guideFramesActive, guideFloatIdx);
   });
 
-  guideSpeedBtn.addEventListener("click", () => {
-    guideSpeedIdx = (guideSpeedIdx + 1) % GUIDE_SPEEDS.length;
-    guideSpeedBtn.textContent = GUIDE_SPEEDS[guideSpeedIdx].label;
-    if (guidePlaying && guideFramesActive.length) {
-      startGuideLoop();
-    }
-  });
+  if (guideSpeedGroup) {
+    guideSpeedGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest(".guide-speed-pill");
+      if (!btn) return;
+      const nextSpeed = Number(btn.dataset.speed);
+      if (!Number.isFinite(nextSpeed) || nextSpeed <= 0) return;
+      guideSpeedFactor = nextSpeed;
+      guideSpeedButtons.forEach((pill) => {
+        const isMatch = pill === btn;
+        pill.classList.toggle("active", isMatch);
+        pill.setAttribute("aria-pressed", isMatch ? "true" : "false");
+      });
+      if (guideFramesActive.length) {
+        guidePlaying = true;
+        guidePlayBtn.textContent = "Pause";
+        startGuideLoop(true);
+      }
+    });
+  }
 
   guideTrimBtn.addEventListener("click", () => {
     guideShowActiveOnly = !guideShowActiveOnly;
@@ -1002,17 +1019,44 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  let activeStream = null;
+  let camToggling = false;
+
+  function stopWebcam() {
+    if (activeStream) {
+      activeStream.getTracks().forEach((track) => track.stop());
+      activeStream = null;
+    }
+    if (video.srcObject) {
+      const srcTracks = typeof video.srcObject.getTracks === "function" ? video.srcObject.getTracks() : [];
+      srcTracks.forEach((track) => track.stop());
+      video.pause();
+      video.srcObject = null;
+    }
+    sCtx.clearRect(0, 0, skeletonCanvas.width, skeletonCanvas.height);
+    awaitingAck = false;
+    fpsCounterEl.textContent = "0";
+    latencyCounterEl.textContent = "-- ms";
+    lightWarningEl.classList.add("hidden");
+  }
+
   async function initWebcam() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       cameraOverlayEl.textContent = "Webcam API unavailable. Open http://127.0.0.1:5000 in Chrome or Edge.";
       cameraOverlayEl.classList.remove("hidden");
-      return;
+      return false;
     }
+    stopWebcam();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
         audio: false,
       });
+      if (cameraPaused) {
+        stream.getTracks().forEach((track) => track.stop());
+        return false;
+      }
+      activeStream = stream;
       video.srcObject = stream;
       cameraOverlayEl.classList.add("hidden");
       video.onloadedmetadata = async () => {
@@ -1022,17 +1066,21 @@ document.addEventListener("DOMContentLoaded", async () => {
           await video.play();
         } catch (_) {}
       };
+      return true;
     } catch (err) {
       console.error("Webcam access error:", err);
       cameraOverlayEl.textContent = `Camera error (${err.name}): ${err.message}. Allow camera access and close any other app using the webcam.`;
       cameraOverlayEl.classList.remove("hidden");
+      return false;
     }
   }
+
+  let lightCheckTick = 0;
 
   function checkAmbientLighting(imageData) {
     const data = imageData.data;
     let totalBrightness = 0;
-    const step = 8;
+    const step = 16;
     let sampleCount = 0;
     for (let i = 0; i < data.length; i += 4 * step) {
       totalBrightness += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
@@ -1062,20 +1110,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (video.readyState === video.HAVE_ENOUGH_DATA && socket.connected) {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const frameData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      checkAmbientLighting(frameData);
+      if (lightCheckTick % 15 === 0) {
+        const frameData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        checkAmbientLighting(frameData);
+      }
+      lightCheckTick++;
 
       awaitingAck = true;
       lastEmitTime = nowMs;
 
       canvas.toBlob(
         async (blob) => {
-          if (!blob || !socket.connected) {
+          if (cameraPaused || !blob || !socket.connected) {
             awaitingAck = false;
             return;
           }
           const buf = await blob.arrayBuffer();
-          socket.emit("video_frame", buf);
+          if (!cameraPaused && socket.connected) {
+            socket.emit("video_frame", buf);
+          } else {
+            awaitingAck = false;
+          }
         },
         "image/jpeg",
         runtimeCfg.jpegQuality
@@ -1098,25 +1153,45 @@ document.addEventListener("DOMContentLoaded", async () => {
       dashboardEl.classList.toggle("focus-cam", guideHidden);
       if (guideHidden) {
         rightStudioEl.appendChild(sentenceDockEl);
+        stopGuideLoop();
       } else {
         leftStudioEl.appendChild(sentenceDockEl);
+        if (guidePlaying && guideFramesActive.length) {
+          startGuideLoop(true);
+        }
       }
       toggleGuideBtn.textContent = guideHidden ? "Show Guide" : "Hide Guide";
     });
   }
 
-  pauseCamBtn.addEventListener("click", () => {
-    cameraPaused = !cameraPaused;
-    pauseCamBtn.textContent = cameraPaused ? "Resume Cam" : "Pause Cam";
-    if (cameraPaused) {
-      liveReasonEl.textContent = "Camera paused";
-      fpsCounterEl.textContent = "0";
-      cameraOverlayEl.textContent = "Camera Paused";
+  pauseCamBtn.addEventListener("click", async () => {
+    if (camToggling) return;
+    if (!cameraPaused) {
+      cameraPaused = true;
+      stopWebcam();
+      pauseCamBtn.textContent = "Resume Cam";
+      liveReasonEl.textContent = "Camera off";
+      cameraOverlayEl.textContent = "Camera Off — Click Resume Cam";
       cameraOverlayEl.classList.remove("hidden");
     } else {
-      cameraOverlayEl.classList.add("hidden");
+      camToggling = true;
+      pauseCamBtn.disabled = true;
+      pauseCamBtn.textContent = "Starting...";
+      cameraPaused = false;
+      const started = await initWebcam();
+      camToggling = false;
+      pauseCamBtn.disabled = false;
+      if (started) {
+        pauseCamBtn.textContent = "Pause Cam";
+        liveReasonEl.textContent = "Show hands in frame";
+      } else {
+        cameraPaused = true;
+        pauseCamBtn.textContent = "Resume Cam";
+      }
     }
   });
+
+  window.addEventListener("beforeunload", stopWebcam);
 
   muteBtn.addEventListener("click", () => {
     voiceMuted = !voiceMuted;

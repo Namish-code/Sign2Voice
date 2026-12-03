@@ -26,8 +26,8 @@ mediapipe:
 features:
   version: "3.0"
   seq_len: 40                 # Resample every clip / live window to 40 uniform frames
-  window_seconds: 2.4         # Sliding wall-clock window in live serving (~64 frames avg in dataset)
-  min_window_frames: 12       # Minimum live frames before running model
+  window_seconds: 3.0         # Sliding wall-clock window for multi-step compound signs
+  min_window_frames: 8        # Minimum live frames before running model (avoids low-FPS buffer lag)
   active_trim_enabled: true   # Trim empty-hand & idle edges before resampling live sequences
   active_motion_threshold: 0.020
   active_trim_pad_frames: 2
@@ -98,10 +98,10 @@ vocabulary:
     - "you"
 
 intent_engine:
-  ema_alpha: 0.55
-  min_conf: 0.62
-  margin_threshold: 0.20
-  hold_seconds: 0.45
+  ema_alpha: 0.65
+  min_conf: 0.50
+  margin_threshold: 0.15
+  hold_seconds: 0.20
   cooldown_seconds: 0.80
   neutral_reset_seconds: 0.80
   max_dropped_frames: 2

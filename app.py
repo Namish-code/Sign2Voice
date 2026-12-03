@@ -39,6 +39,14 @@ leg_cfg = cfg["legacy"]
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SIGN2VOICE_SECRET_KEY") or os.urandom(24).hex()
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+
+@app.after_request
+def _disable_browser_cache(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 socketio = SocketIO(
     app,
     cors_allowed_origins=srv_cfg.get(
