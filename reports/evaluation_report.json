@@ -1,6 +1,6 @@
 {
-  "feature_version": "2.0",
-  "feature_dim": 365,
+  "feature_version": "3.0",
+  "feature_dim": 486,
   "seq_len": 40,
   "vocab_mode": "core",
   "num_classes": 41,
@@ -47,45 +47,51 @@
     "yesterday",
     "you"
   ],
-  "champion_model": "ConvBiGRUAttention",
-  "temperature": 0.9737,
-  "recommended_min_conf": 0.35,
-  "trained_at": "2026-11-30T19:44:33.616496+00:00",
+  "champion_model": "ConvFormer",
+  "temperature": 0.7811,
+  "recommended_min_conf": 0.6,
+  "trained_at": "2026-12-03T13:19:37.026332+00:00",
   "seed": 42,
   "candidates": {
     "ConvBiGRUAttention": {
-      "val_macro_f1": 0.9576,
-      "val_accuracy": 0.9624,
-      "epochs_run": 76,
-      "train_seconds": 1405.6
+      "val_macro_f1": 0.9611,
+      "val_accuracy": 0.962,
+      "epochs_run": 119,
+      "train_seconds": 290.0
+    },
+    "ConvFormer": {
+      "val_macro_f1": 0.9671,
+      "val_accuracy": 0.9684,
+      "epochs_run": 120,
+      "train_seconds": 306.5
     }
   },
   "data_counts": {
-    "raw_train": 618,
-    "augmented_train": 2754,
-    "val": 133,
-    "test": 133
+    "raw_train": 737,
+    "augmented_train": 3349,
+    "val": 158,
+    "test": 158
   },
   "test_metrics": {
-    "n": 133,
-    "top1_accuracy": 0.9474,
-    "top5_accuracy": 0.985,
-    "macro_f1": 0.9552,
-    "weighted_f1": 0.9483,
-    "expected_calibration_error": 0.0404,
-    "brier_score": 0.0985,
+    "n": 158,
+    "top1_accuracy": 0.9494,
+    "top5_accuracy": 0.9873,
+    "macro_f1": 0.9416,
+    "weighted_f1": 0.9463,
+    "expected_calibration_error": 0.0244,
+    "brier_score": 0.0857,
     "per_class": {
       "NEUTRAL": {
-        "precision": 1.0,
-        "recall": 0.8333,
-        "f1_score": 0.9091,
+        "precision": 0.9444,
+        "recall": 0.9444,
+        "f1_score": 0.9444,
         "support": 18
       },
       "alright": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "bad": {
         "precision": 1.0,
@@ -101,21 +107,21 @@
       },
       "brother": {
         "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
+        "recall": 0.5,
+        "f1_score": 0.6667,
         "support": 4
       },
       "clean": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 2
+        "support": 3
       },
       "cold": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "doctor": {
         "precision": 1.0,
@@ -127,7 +133,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 2
+        "support": 3
       },
       "father": {
         "precision": 1.0,
@@ -136,16 +142,16 @@
         "support": 3
       },
       "friend": {
-        "precision": 1.0,
+        "precision": 0.8,
         "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 3
+        "f1_score": 0.8889,
+        "support": 4
       },
       "good": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "goodafternoon": {
         "precision": 1.0,
@@ -163,31 +169,31 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "goodnight": {
-        "precision": 1.0,
+        "precision": 0.8,
         "recall": 1.0,
-        "f1_score": 1.0,
+        "f1_score": 0.8889,
         "support": 4
       },
       "happy": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "he": {
         "precision": 1.0,
-        "recall": 0.6667,
-        "f1_score": 0.8,
+        "recall": 1.0,
+        "f1_score": 1.0,
         "support": 3
       },
       "hello": {
-        "precision": 0.6,
+        "precision": 1.0,
         "recall": 1.0,
-        "f1_score": 0.75,
-        "support": 3
+        "f1_score": 1.0,
+        "support": 4
       },
       "hospital": {
         "precision": 1.0,
@@ -211,37 +217,37 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "i": {
-        "precision": 0.6667,
-        "recall": 0.6667,
-        "f1_score": 0.6667,
-        "support": 3
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 4
       },
       "medicine": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 2
+        "support": 3
       },
       "mother": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "new": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "old": {
-        "precision": 0.75,
+        "precision": 1.0,
         "recall": 1.0,
-        "f1_score": 0.8571,
-        "support": 3
+        "f1_score": 1.0,
+        "support": 4
       },
       "sad": {
         "precision": 1.0,
@@ -251,74 +257,74 @@
       },
       "school": {
         "precision": 0.75,
-        "recall": 1.0,
-        "f1_score": 0.8571,
-        "support": 3
+        "recall": 0.75,
+        "f1_score": 0.75,
+        "support": 4
       },
       "she": {
-        "precision": 0.75,
-        "recall": 1.0,
-        "f1_score": 0.8571,
-        "support": 3
-      },
-      "sister": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
+        "support": 4
+      },
+      "sister": {
+        "precision": 0.6,
+        "recall": 1.0,
+        "f1_score": 0.75,
         "support": 3
       },
       "smalllittle": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "thankyou": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 5
       },
       "they": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 5
       },
       "time": {
         "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 3
+        "recall": 0.5,
+        "f1_score": 0.6667,
+        "support": 2
       },
       "today": {
-        "precision": 1.0,
+        "precision": 0.6,
         "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 2
+        "f1_score": 0.75,
+        "support": 3
       },
       "tomorrow": {
         "precision": 1.0,
-        "recall": 1.0,
-        "f1_score": 1.0,
-        "support": 2
+        "recall": 0.3333,
+        "f1_score": 0.5,
+        "support": 3
       },
       "we": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 3
+        "support": 4
       },
       "yesterday": {
         "precision": 1.0,
         "recall": 1.0,
         "f1_score": 1.0,
-        "support": 2
+        "support": 3
       },
       "you": {
-        "precision": 0.6667,
-        "recall": 0.6667,
-        "f1_score": 0.6667,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
         "support": 3
       }
     }
@@ -326,16 +332,13 @@
   "temporal_simulation": {
     "sim_fps": 15.0,
     "clip_seconds": 1.8,
-    "active_clips": 115,
-    "active_commit_correct_rate": 0.9391,
-    "active_commit_wrong_rate": 0.0348,
+    "active_clips": 140,
+    "active_commit_correct_rate": 0.9286,
+    "active_commit_wrong_rate": 0.0286,
     "neutral_clips": 18,
     "neutral_minutes": 0.54,
-    "false_triggers_count": 3,
-    "false_triggers_per_minute": 5.556,
-    "false_trigger_labels": {
-      "old": 1,
-      "hello": 2
-    }
+    "false_triggers_count": 0,
+    "false_triggers_per_minute": 0.0,
+    "false_trigger_labels": {}
   }
 }
